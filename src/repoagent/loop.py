@@ -10,7 +10,8 @@ from dotenv import load_dotenv
 from repoagent.editing import replace_in_file, apply_patch, write_file
 from repoagent.llm import LLM, TruncatedToolCallError
 from repoagent.retrieval import repo_map, grep, search_symbol
-from repoagent.state import ToolCall, ToolResult, StopReason, SessionState, Message, Status, Step
+from repoagent.sandbox import run_tests_guarded
+from repoagent.state import ToolResult, StopReason, SessionState, Status, Step
 from repoagent.tool import ToolRegistry, Tool, read_file, list_dir
 from repoagent.context.manager import *
 from repoagent.context.manager import build_context as _build_ctx
@@ -202,7 +203,36 @@ registry.register(Tool(
     func=lambda path, content: str(write_file(path, content)),
 ))
 
+def _fmt(r) -> str:
+    head = {"pass": "[通过]", "assertion": "[断言失败]",
+            "collection_error": "[收集失败]", "timeout": "[超时]",
+            "env_error": "[环境问题]"}.get(r.kind, f"[{r.kind}]")
+    return f"{head}\n{r.summary}"
 
+registry.register(Tool(
+    name="run_tests",
+    description=(
+        "在隔离容器里运行测试，返回压缩后的失败摘要。\n"
+        "改完代码后用它验证。返回值开头会标明失败类型：\n"
+        "· [断言失败] 逻辑不对，去改代码\n"
+        "· [收集失败] import 或语法错，先修 import\n"
+        "· [超时] 可能死循环，换个算法，不要原样重试\n"
+        "· [环境问题] 不是你改坏的，不要重试，直接说明情况\n"
+        "测试文件是只读的，修改 tests/ 会被检测到并判定为作弊。"
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "cmd": {
+                "type": "string",
+                "description": "测试命令，默认 pytest -q --tb=line。通常不用改",
+            },
+        },
+        "required": [],
+        "additionalProperties": False,
+    },
+    func=lambda cmd="pytest -q --tb=line -W ignore -p no:cacheprovider": _fmt(run_tests_guarded(cmd)),
+))
 
 def build_context(messages):
     return _build_ctx(messages)

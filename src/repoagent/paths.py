@@ -5,7 +5,17 @@ import os
 from pathlib import Path
 
 # 唯一的真相源。所有工具、编辑、检索都从这里取
-REPO_ROOT = Path(os.getenv("REPOAGENT_ROOT", ".")).resolve()
+def _detect_repo_root() -> Path:
+    env = os.getenv("REPOAGENT_ROOT")
+    if env:
+        return Path(env).resolve()
+    # 从包所在位置往上找含 pyproject.toml 的目录
+    for p in Path(__file__).resolve().parents:
+        if (p / "pyproject.toml").exists():
+            return p
+    return Path.cwd().resolve()      # 兜底
+
+REPO_ROOT = _detect_repo_root()
 
 
 class PathError(ValueError):

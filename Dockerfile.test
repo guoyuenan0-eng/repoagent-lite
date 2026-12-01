@@ -1,2 +1,14 @@
+# 构建：docker build -t repoagent-test:py312 -f Dockerfile.test .
+# 注意：构建需要网络（pip install）；运行时才用 --network none
 FROM python:3.12-slim
-RUN pip install --no-cache-dir pytest
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /build
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+WORKDIR /work
+CMD ["pytest", "-q", "--tb=line"]
