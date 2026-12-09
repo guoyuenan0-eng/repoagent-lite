@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-HIDDEN = ("tests/", "eval_private/", ".git/")
+HIDDEN = ("tests/", "eval_private/", ".git/", "tasks/")
 
 def _assert_visible(clean: str) -> None:
     for h in HIDDEN:
