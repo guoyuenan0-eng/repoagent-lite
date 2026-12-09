@@ -4,6 +4,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+HIDDEN = ("tests/", "eval_private/", ".git/")
+
+def _assert_visible(clean: str) -> None:
+    for h in HIDDEN:
+        if clean.startswith(h):
+            raise PermissionError(f"{clean} 对 agent 不可见，请不要读取")
+
 # 唯一的真相源。所有工具、编辑、检索都从这里取
 def _detect_repo_root() -> Path:
     env = os.getenv("REPOAGENT_ROOT")
@@ -35,6 +42,7 @@ def resolve_in_repo(path: str, *, must_exist: bool = False,
         raise PathError(f"path 必须是字符串，收到 {type(path).__name__}")
 
     clean = path.strip().strip("`'\"").strip().lstrip("./") or "."
+    _assert_visible(clean)
     p = (REPO_ROOT / clean).resolve()
 
     # is_relative_to 比 `REPO_ROOT in p.parents` 更准：它把 REPO_ROOT 自身也算作合法

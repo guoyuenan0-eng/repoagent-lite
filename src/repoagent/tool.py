@@ -61,6 +61,7 @@ def list_dir(path: str = ".") -> str:
 
 
 def read_file(path: str) -> str:
+
     p = resolve_in_repo(path)
     if p.is_dir():
         raise IsADirectoryError(f"{relative(p)} 是目录，用 list_dir")

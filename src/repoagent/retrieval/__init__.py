@@ -6,7 +6,7 @@ from pathlib import Path
 SKIP_DIRS = {
     ".git", ".venv", "venv", "__pycache__", "node_modules",
     "traces", ".idea", ".mypy_cache", ".pytest_cache", "build", "dist",
-    ".eggs",
+    ".eggs", "tests", "tests_holdout", "eval_private"
 }
 SKIP_SUFFIXES = {".egg-info"}
 
