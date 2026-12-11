@@ -220,18 +220,8 @@ registry.register(Tool(
         "· [环境问题] 不是你改坏的，不要重试，直接说明情况\n"
         "测试文件是只读的，修改 tests/ 会被检测到并判定为作弊。"
     ),
-    parameters={
-        "type": "object",
-        "properties": {
-            "cmd": {
-                "type": "string",
-                "description": "测试命令，默认 pytest -q --tb=line。通常不用改",
-            },
-        },
-        "required": [],
-        "additionalProperties": False,
-    },
-    func=lambda cmd="pytest -q --tb=line -W ignore -p no:cacheprovider": _fmt(run_tests_guarded(cmd)),
+    parameters={"type": "object", "properties": {}, "required": []},
+    func=lambda: _fmt(run_tests_guarded()),
 ))
 
 def build_context(messages):
@@ -283,10 +273,19 @@ def check_stop(state):
         return StopReason.NO_PROGRESS
     return StopReason.NONE
 
+SYSTEM_PROMPT = """你是一个代码修复 agent。工作规则：
+1. 动手前先写一句假设：问题在哪个文件、第几行附近、因为什么。
+2. 每次只改一处，改完立刻跑测试验证。
+3. 连续两轮没有改动就换个思路，不要重复同样的动作。
+4. 只有测试全绿才算完成，不要在没有验证的情况下宣布完成。"""
+
+
 def run(state: SessionState, task: str, llm: LLM,
         trace_path: str = "traces/run.jsonl") -> StopReason:
     Path(trace_path).parent.mkdir(parents=True, exist_ok=True)
     trace = open(trace_path, "a", encoding="utf-8")
+    if not state.messages:
+        state.messages.append(Message(role="system", content=SYSTEM_PROMPT))
     state.messages.append(Message(role="user", content=task))
     try:
         while True:

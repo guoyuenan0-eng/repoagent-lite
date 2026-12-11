@@ -80,7 +80,7 @@ def run_task(task: dict) -> dict:
                 "pass": False}
 
     state = SessionState(session_id=f"eval_{tid}_{uuid.uuid4().hex[:6]}")
-    state.budget.max_steps = 20
+    state.budget.max_steps = 30
     trace = f"traces/eval_{tid}.jsonl"
 
     try:
@@ -98,6 +98,8 @@ def run_task(task: dict) -> dict:
         "steps": len(state.steps),
         "tokens": state.budget.tokens_used,
         "tool_calls": sum(len(s.tool_calls) for s in state.steps),
+        "edits": sum(1 for st in state.steps for c in st.tool_calls
+                     if c.name in ("edit_file", "apply_patch")),
         "wall_s": round(wall, 1),
         "fail_kind": None if verdict.ok else verdict.kind,
         "fail_summary": None if verdict.ok else verdict.summary.splitlines()[0][:120],
@@ -123,6 +125,8 @@ def report(rows: list[dict], out: Path) -> None:
               f"{r.get('wall_s', 0):>7}s{(r.get('fail_kind') or '-'):>12}")
     print("=" * 74)
     print(f"pass@1 = {ok}/{n} = {ok / n:.0%}")
+    zero = sum(1 for r in rows if r.get("edits", 0) == 0)
+    print(f"零编辑任务 {zero}/{n} —— 直接反映「分析瘫痪」")
     if steps:
         print(f"平均步数 {sum(steps) / len(steps):.1f} | "
               f"平均 token {sum(toks) / len(toks):.0f} | "
