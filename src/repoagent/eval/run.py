@@ -80,7 +80,7 @@ def run_task(task: dict) -> dict:
                 "pass": False}
 
     state = SessionState(session_id=f"eval_{tid}_{uuid.uuid4().hex[:6]}")
-    state.budget.max_steps = 30
+    state.budget.max_steps = 20
     trace = f"traces/eval_{tid}.jsonl"
 
     try:
@@ -98,8 +98,6 @@ def run_task(task: dict) -> dict:
         "steps": len(state.steps),
         "tokens": state.budget.tokens_used,
         "tool_calls": sum(len(s.tool_calls) for s in state.steps),
-        "edits": sum(1 for st in state.steps for c in st.tool_calls
-                     if c.name in ("edit_file", "apply_patch")),
         "wall_s": round(wall, 1),
         "fail_kind": None if verdict.ok else verdict.kind,
         "fail_summary": None if verdict.ok else verdict.summary.splitlines()[0][:120],
